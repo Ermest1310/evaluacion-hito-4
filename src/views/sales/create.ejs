@@ -1,0 +1,61 @@
+<div class="mb-4">
+  <h2><i class="bi bi-plus-circle"></i> Registrar Venta</h2>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert alert-danger"><%= error %></div>
+    <% } %>
+    <form method="POST" action="/sales/store" id="saleForm">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Producto *</label>
+          <select name="product_id" class="form-select" required>
+            <option value="">Seleccione un producto...</option>
+            <% products.forEach(p => { %>
+            <option value="<%= p.id %>" data-price="<%= p.price %>" data-stock="<%= p.stock %>"
+              <%= typeof sale.product_id !== 'undefined' && sale.product_id == p.id ? 'selected' : '' %>>
+              <%= p.code %> - <%= p.name %> (Bs. <%= Number(p.price).toFixed(2) %>) [Stock: <%= p.stock %>]
+            </option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Cantidad *</label>
+          <input type="number" name="quantity" id="quantity" class="form-control" min="1" value="<%= typeof sale.quantity !== 'undefined' ? sale.quantity : 1 %>" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Total estimado</label>
+          <div class="form-control bg-light" id="totalDisplay">Bs. 0.00</div>
+        </div>
+      </div>
+      <div class="mt-4">
+        <button type="submit" class="btn btn-success"><i class="bi bi-check-lg"></i> Registrar Venta</button>
+        <a href="/sales" class="btn btn-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const productSelect = document.querySelector('select[name="product_id"]');
+  const quantityInput = document.getElementById('quantity');
+  const totalDisplay = document.getElementById('totalDisplay');
+
+  function updateTotal() {
+    const selected = productSelect.options[productSelect.selectedIndex];
+    if (selected && selected.value) {
+      const price = parseFloat(selected.dataset.price);
+      const qty = parseInt(quantityInput.value) || 0;
+      totalDisplay.textContent = 'Bs. ' + (price * qty).toFixed(2);
+    } else {
+      totalDisplay.textContent = 'Bs. 0.00';
+    }
+  }
+
+  productSelect.addEventListener('change', updateTotal);
+  quantityInput.addEventListener('input', updateTotal);
+});
+</script>

@@ -1,0 +1,6 @@
+<%- layout = false %>
+<div class="text-center py-5">
+  <i class="bi bi-exclamation-triangle text-warning" style="font-size: 4rem;"></i>
+  <h2 class="mt-3"><%= typeof message !== 'undefined' ? message : 'Error inesperado.' %></h2>
+  <a href="/dashboard" class="btn btn-primary mt-3">Volver al inicio</a>
+</div>
