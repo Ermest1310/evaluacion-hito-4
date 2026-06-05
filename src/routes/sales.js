@@ -6,6 +6,12 @@ const router = Router();
 
 router.use(requireAuth);
 
+// Refactored: helper function reduces duplicated product lookup + error rendering
+function renderWithError(res, error, saleData, statusCode = 400) {
+  const products = queryAll('SELECT * FROM products WHERE stock > 0 ORDER BY name');
+  return res.status(statusCode).render('sales/create', { error, products, sale: saleData });
+}
+
 router.get('/', (req, res) => {
   const filter = req.session.userRole === 'ADMIN' ? '' : 'AND s.user_id = ?';
   const params = req.session.userRole === 'ADMIN' ? [] : [req.session.userId];
@@ -31,26 +37,21 @@ router.get('/create', (req, res) => {
 router.post('/store', (req, res) => {
   const { product_id, quantity } = req.body;
   if (!product_id || !quantity) {
-    const products = queryAll('SELECT * FROM products WHERE stock > 0 ORDER BY name');
-    return res.render('sales/create', { error: 'Todos los campos son obligatorios.', products, sale: req.body });
+    return renderWithError(res, 'Todos los campos son obligatorios.', req.body);
   }
 
   const product = queryOne('SELECT * FROM products WHERE id = ?', [product_id]);
-
   if (!product) {
-    const products = queryAll('SELECT * FROM products WHERE stock > 0 ORDER BY name');
-    return res.render('sales/create', { error: 'Producto no encontrado.', products, sale: req.body });
+    return renderWithError(res, 'Producto no encontrado.', req.body);
   }
 
   const qty = parseInt(quantity);
   if (qty <= 0) {
-    const products = queryAll('SELECT * FROM products WHERE stock > 0 ORDER BY name');
-    return res.render('sales/create', { error: 'La cantidad debe ser mayor a 0.', products, sale: req.body });
+    return renderWithError(res, 'La cantidad debe ser mayor a 0.', req.body);
   }
 
   if (qty > product.stock) {
-    const products = queryAll('SELECT * FROM products WHERE stock > 0 ORDER BY name');
-    return res.render('sales/create', { error: `Stock insuficiente. Disponible: ${product.stock}`, products, sale: req.body });
+    return renderWithError(res, `Stock insuficiente. Disponible: ${product.stock}`, req.body);
   }
 
   const total = (product.price * qty).toFixed(2);
