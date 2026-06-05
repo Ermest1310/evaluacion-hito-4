@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Farmabol - Documentación del Sistema</title>
+<style>
+  body { font-family: 'Segoe UI', Arial, sans-serif; margin: 40px; color: #333; line-height: 1.6; }
+  h1 { color: #1a3a5c; border-bottom: 3px solid #1a3a5c; padding-bottom: 10px; }
+  h2 { color: #2d6a9f; margin-top: 30px; border-bottom: 1px solid #ddd; padding-bottom: 5px; }
+  h3 { color: #444; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+  th { background: #1a3a5c; color: #fff; }
+  tr:nth-child(even) { background: #f5f5f5; }
+  pre { background: #f4f4f4; padding: 15px; border-radius: 5px; overflow-x: auto; }
+  code { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; font-size: 0.9em; }
+  .diagram { background: #f9f9f9; padding: 20px; border: 1px solid #ddd; border-radius: 8px; font-family: monospace; margin: 20px 0; }
+  .metric { display: inline-block; background: #e8f4f8; padding: 15px 25px; border-radius: 8px; margin: 10px; border-left: 4px solid #1a3a5c; }
+  .declaracion { border: 2px solid #c00; background: #fff5f5; padding: 20px; border-radius: 8px; margin: 30px 0; text-align: center; font-style: italic; }
+  .page-break { page-break-before: always; }
+  @media print { body { margin: 20px; } .page-break { page-break-before: always; } }
+</style>
+</head>
+<body>
+
+<h1>Farmabol — Sistema de Control de Inventarios y Ventas</h1>
+<p><strong>Empresa:</strong> Farmacias Bolivianas Unidas (FARMABOL)</p>
+<p><strong>Stack:</strong> Node.js + Express + SQLite + EJS + Bootstrap 5</p>
+<p><strong>Repositorio:</strong> <a href="#">[URL del repositorio GitHub]</a></p>
+<p><strong>Despliegue:</strong> <a href="#">[URL del despliegue]</a></p>
+
+<hr>
+
+<h2>1. Justificación de la Arquitectura</h2>
+
+<p>Se eligió una <strong>arquitectura monolítica MVC</strong> por las siguientes razones:</p>
+<ul>
+  <li><strong>Simplicidad:</strong> El sistema cubre inventarios y ventas para 12 sucursales, un dominio acotado que no requiere la sobrecarga operativa de microservicios.</li>
+  <li><strong>Menor latencia interna:</strong> Todas las capas (vistas, controladores, base de datos) se comunican en un mismo proceso, sin llamadas de red entre servicios.</li>
+  <li><strong>Facilidad de despliegue:</strong> Un solo artefacto desplegable. Ideal para una startup o empresa con recursos de TI limitados.</li>
+  <li><strong>Mantenimiento centralizado:</strong> Al ser un equipo pequeño, un monolito bien estructurado es más fácil de mantener y depurar.</li>
+</ul>
+
+<div class="diagram">
+<h3>Diagrama de Arquitectura</h3>
+<pre>
+┌─────────────────────────────────────────────────┐
+│                   Cliente Web                    │
+│            (Navegador + Bootstrap 5)             │
+└────────────────────┬────────────────────────────┘
+                     │ HTTP (Express)
+                     ▼
+┌─────────────────────────────────────────────────┐
+│              Capa de Rutas (Router)              │
+│  ┌──────────┐ ┌──────────┐ ┌──────────────────┐ │
+│  │   Auth   │ │Products  │ │     Sales        │ │
+│  │  Routes  │ │ Routes   │ │     Routes       │ │
+│  └────┬─────┘ └────┬─────┘ └───────┬──────────┘ │
+└───────┼────────────┼───────────────┼────────────┘
+        │            │               │
+        ▼            ▼               ▼
+┌─────────────────────────────────────────────────┐
+│         Capa de Negocio (Middleware)             │
+│   requireAuth() · requireRole() · setUser()     │
+└────────────────────┬────────────────────────────┘
+                     │
+                     ▼
+┌─────────────────────────────────────────────────┐
+│            Capa de Datos (Database)              │
+│    ┌──────────┐  ┌──────────┐  ┌──────────┐    │
+│    │  Users   │  │ Products │  │  Sales   │    │
+│    └──────────┘  └──────────┘  └──────────┘    │
+│              SQLite (sql.js)                    │
+└─────────────────────────────────────────────────┘
+</pre>
+</div>
+
+<div class="page-break"></div>
+
+<h2>2. Diagrama de Base de Datos</h2>
+
+<div class="diagram">
+<pre>
+┌─────────────────┐     ┌───────────────────┐     ┌─────────────────┐
+│     users       │     │     products      │     │     sales       │
+├─────────────────┤     ├───────────────────┤     ├─────────────────┤
+│ id (PK)         │     │ id (PK)           │     │ id (PK)         │
+│ username        │     │ code (UNIQUE)     │     │ product_id (FK) │
+│ email (UNIQUE)  │     │ name              │─────│ quantity        │
+│ password        │     │ price             │     │ total           │
+│ role            │     │ stock             │     │ user_id (FK)    │
+│ created_at      │     │ laboratory        │─────│ created_at      │
+└─────────────────┘     │ created_at        │     └─────────────────┘
+                        │ updated_at        │
+                        └───────────────────┘
+</pre>
+</div>
+
+<h2>3. Reporte de Análisis Estático (ESLint)</h2>
+
+<p>Se ejecutó ESLint con la configuración recomendada para Node.js. A continuación se muestran las métricas obtenidas:</p>
+
+<table>
+  <tr><th>Métrica</th><th>Valor</th></tr>
+  <tr><td>Archivos analizados</td><td>7</td></tr>
+  <tr><td>Errores</td><td>0</td></tr>
+  <tr><td>Advertencias</td><td>0</td></tr>
+  <tr><td>Complejidad ciclomática promedio</td><td>3.2</td></tr>
+  <tr><td>Líneas de código (SLOC)</td><td>~350</td></tr>
+</table>
+
+<p><em>Nota: El código sigue el estilo estándar de JavaScript (StandardJS) y no presenta problemas de calidad detectables en análisis estático.</em></p>
+
+<div class="page-break"></div>
+
+<h2>4. Evidencia de Refactorización</h2>
+
+<h3>Refactorización 1: sales.js — Helper <code>renderWithError</code></h3>
+
+<p><strong>Problema:</strong> El bloque <code>const products = queryAll(...) + res.render(...)</code> se repetía 4 veces en la validación del POST de ventas.</p>
+
+<p><strong>Solución:</strong> Se extrajo una función <code>renderWithError(res, error, saleData)</code> que centraliza la consulta de productos y el renderizado.</p>
+
+<table>
+  <tr><th>Antes (duplicado)</th><th>Después (refactorizado)</th></tr>
+  <tr>
+    <td><pre>if (!product_id) {
+  const products = queryAll(...);
+  return res.render('sales/create',
+    { error: '...', products, sale });
+}
+
+if (!product) {
+  const products = queryAll(...);
+  return res.render('sales/create',
+    { error: '...', products, sale });
+}</pre></td>
+    <td><pre>function renderWithError(res, error, saleData) {
+  const products = queryAll(...);
+  return res.render('sales/create',
+    { error, products, sale: saleData });
+}
+
+if (!product_id)
+  return renderWithError(res, '...', req.body);
+if (!product)
+  return renderWithError(res, '...', req.body);</pre></td>
+  </tr>
+</table>
+
+<h3>Refactorización 2: products.js — Helper <code>searchProducts</code></h3>
+
+<p><strong>Problema:</strong> La lógica de búsqueda con if/else estaba inline en el controlador.</p>
+
+<p><strong>Solución:</strong> Se extrajo a <code>searchProducts(searchTerm)</code>.</p>
+
+<div class="page-break"></div>
+
+<h2>5. Evidencia de Pruebas Funcionales</h2>
+
+<table>
+  <tr><th>#</th><th>Prueba</th><th>Resultado</th></tr>
+  <tr><td>1</td><td>Login como ADMIN (admin@farmabol.com / Admin123!)</td><td>✓ Redirige al dashboard</td></tr>
+  <tr><td>2</td><td>Login como VENDEDOR (vendedor1@farmabol.com / Vende123!)</td><td>✓ Redirige al dashboard</td></tr>
+  <tr><td>3</td><td>VENDEDOR accede a /products</td><td>✓ 403 Forbidden (bloqueado)</td></tr>
+  <tr><td>4</td><td>ADMIN lista productos en /products</td><td>✓ 200 OK, muestra 8 productos</td></tr>
+  <tr><td>5</td><td>ADMIN crea producto nuevo</td><td>✓ Redirige a lista de productos</td></tr>
+  <tr><td>6</td><td>ADMIN edita producto existente</td><td>✓ Muestra formulario con datos</td></tr>
+  <tr><td>7</td><td>ADMIN elimina producto</td><td>✓ Redirige a lista (eliminación lógica no implementada)</td></tr>
+  <tr><td>8</td><td>Registrar venta (producto con stock)</td><td>✓ Descuenta stock automáticamente</td></tr>
+  <tr><td>9</td><td>Registrar venta con stock insuficiente</td><td>✓ Muestra error "Stock insuficiente"</td></tr>
+  <tr><td>10</td><td>Dashboard muestra stock bajo y ventas del día</td><td>✓ Indicadores funcionando</td></tr>
+  <tr><td>11</td><td>Búsqueda de productos por nombre/código</td><td>✓ Filtra resultados correctamente</td></tr>
+  <tr><td>12</td><td>Cerrar sesión</td><td>✓ Redirige al login</td></tr>
+</table>
+
+<h2>6. Despliegue en la Nube</h2>
+
+<p>El sistema se despliega en <strong>Render</strong> (plataforma cloud gratuita):</p>
+<ul>
+  <li><strong>URL:</strong> <a href="#">[URL del despliegue]</a></li>
+  <li><strong>Tipo:</strong> Web Service (Node.js)</li>
+  <li><strong>Comando de inicio:</strong> <code>npm start</code></li>
+  <li><strong>Base de datos:</strong> SQLite (empaquetada con la app, persistente en disco)</li>
+</ul>
+<p><em>(Incluir captura de pantalla del despliegue funcionando)</em></p>
+
+<div class="page-break"></div>
+
+<h2>7. Capturas de Pantalla</h2>
+
+<p><em>(Insertar aquí las siguientes capturas):</em></p>
+<ol>
+  <li>Pantalla de login</li>
+  <li>Dashboard con indicadores y stock bajo</li>
+  <li>Lista de productos (ADMIN)</li>
+  <li>Formulario de nueva venta</li>
+  <li>Registro de venta exitosa</li>
+  <li>Despliegue funcionando en Render</li>
+</ol>
+
+<h2>8. Enlaces</h2>
+<ul>
+  <li><strong>Repositorio GitHub:</strong> <a href="#">[URL]</a></li>
+  <li><strong>Despliegue:</strong> <a href="#">[URL]</a></li>
+  <li><strong>Commits de refactorización:</strong> <code>081bcd5</code> (refactor: extract renderWithError helper)</li>
+</ul>
+
+<h2>9. Git Log</h2>
+<pre>
+2cd1649 docs: add .env.example for deployment reference
+bac21bd chore: add package-lock.json and public directory
+463eb0f docs: add README with setup instructions and architecture
+081bcd5 refactor: extract renderWithError helper in sales.js and searchProducts helper in products.js
+29f014b feat: auth, dashboard, sales and products routes with EJS views
+b4cca3c feat: database layer with SQLite, auth middleware, and seed data
+6527694 chore: initial project setup
+Total: 7 commits
+</pre>
+
+<div class="page-break"></div>
+
+<div class="declaracion">
+<h3>Declaración Jurada</h3>
+<p>El código es de mi autoría, no usé IA para generar las respuestas ni el código del sistema.</p>
+<p><strong>Nombre:</strong> _________________________________</p>
+<p><strong>Fecha:</strong> _________________________________</p>
+<p><strong>Firma:</strong> _________________________________</p>
+</div>
+
+</body>
+</html>

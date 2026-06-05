@@ -1,6 +1,6 @@
 require('dotenv').config();
 const bcrypt = require('bcryptjs');
-const { initDb, queryOne, queryInsert, queryRun } = require('./config/database');
+const { initDb, queryOne, queryInsert } = require('./config/database');
 
 async function seed() {
   await initDb();

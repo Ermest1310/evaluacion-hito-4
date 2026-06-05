@@ -40,6 +40,7 @@ async function main() {
   app.use((err, req, res, next) => {
     console.error('ERROR:', err.stack || err.message || err);
     res.status(500).render('error', { message: 'Error interno del servidor.', layout: false });
+    next(err);
   });
 
   app.use((req, res) => {
